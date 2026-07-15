@@ -12,23 +12,11 @@ import {
     SafeAreaView,
     ListRenderItem
 } from 'react-native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RouteProp } from '@react-navigation/native';
-import { RootStackParamList, ShoppingItem } from '../types';
+import { ShoppingItem } from '../types';
 import { useShoppingList } from '../hooks/useShoppingList';
-import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 
-type ListScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'List'>;
-type ListScreenRouteProp = RouteProp<RootStackParamList, 'List'>;
-
-interface ListScreenProps {
-    navigation: ListScreenNavigationProp;
-    route: ListScreenRouteProp;
-}
-
-export const ListScreen: React.FC<ListScreenProps> = ({ route }) => {
-    const { groupCode }: { groupCode: string } = route.params;
+export const ShoppingScreen: React.FC = () => {
     const {
         items,
         loading,
@@ -39,7 +27,7 @@ export const ListScreen: React.FC<ListScreenProps> = ({ route }) => {
         deleteItem,
         resetList,
         refetch
-    } = useShoppingList(groupCode);
+    } = useShoppingList();
 
     const [newItem, setNewItem] = useState<string>('');
     const [isAdding, setIsAdding] = useState<boolean>(false);
@@ -61,13 +49,9 @@ export const ListScreen: React.FC<ListScreenProps> = ({ route }) => {
     const handleReset = useCallback((): void => {
         Alert.alert(
             'Confirmar Reset',
-            '¿Estás seguro de que quieres borrar todos los artículos de la lista? Esta acción no se puede deshacer.',
+            '¿Estás seguro de que quieres borrar todos los artículos de la lista?',
             [
-                {
-                    text: 'Cancelar',
-                    style: 'cancel',
-                    onPress: () => console.log('Reset cancelado')
-                },
+                { text: 'Cancelar', style: 'cancel' },
                 {
                     text: 'Sí, limpiar lista',
                     style: 'destructive',
@@ -83,15 +67,6 @@ export const ListScreen: React.FC<ListScreenProps> = ({ route }) => {
             { cancelable: true }
         );
     }, [resetList]);
-
-    const copyCode = useCallback(async (): Promise<void> => {
-        try {
-            await Clipboard.setStringAsync(groupCode);
-            Alert.alert('Éxito', 'Código copiado al portapapeles');
-        } catch (err: any) {
-            Alert.alert('Error', 'No se pudo copiar el código');
-        }
-    }, [groupCode]);
 
     const sortedItems: ShoppingItem[] = [...items].sort((a: ShoppingItem, b: ShoppingItem) => {
         if (a.is_completed === b.is_completed) {
@@ -152,13 +127,7 @@ export const ListScreen: React.FC<ListScreenProps> = ({ route }) => {
             <StatusBar barStyle="dark-content" backgroundColor="#98D98E" />
 
             <View style={styles.header}>
-                <Text style={styles.headerLabel}>Código de Grupo:</Text>
-                <View style={styles.codeContainer}>
-                    <Text style={styles.codeText}>{groupCode}</Text>
-                    <TouchableOpacity onPress={copyCode} style={styles.copyButton}>
-                        <Ionicons name="copy-outline" size={24} color="#2D3E30" />
-                    </TouchableOpacity>
-                </View>
+                <Text style={styles.headerTitle}>Lista de la Compra Compartida</Text>
                 {connectionStatus === 'disconnected' && (
                     <View style={styles.connectionWarning}>
                         <Text style={styles.warningText}>Sin conexión en tiempo real</Text>
@@ -217,190 +186,30 @@ export const ListScreen: React.FC<ListScreenProps> = ({ route }) => {
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#F0F9F4'
-    },
-    center: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: '#F0F9F4',
-        padding: 20,
-    },
-    loadingText: {
-        marginTop: 10,
-        fontSize: 16,
-        color: '#5A6B5C',
-    },
-    errorText: {
-        fontSize: 16,
-        color: '#FF6B6B',
-        textAlign: 'center',
-        marginTop: 10,
-        marginBottom: 20,
-    },
-    retryButton: {
-        backgroundColor: '#98D98E',
-        paddingVertical: 12,
-        paddingHorizontal: 24,
-        borderRadius: 8,
-    },
-    retryText: {
-        color: '#FFF',
-        fontWeight: 'bold',
-        fontSize: 16,
-    },
-    header: {
-        padding: 16,
-        backgroundColor: '#FFF',
-        borderBottomWidth: 1,
-        borderBottomColor: '#E2F0E7',
-    },
-    headerLabel: {
-        fontSize: 14,
-        color: '#5A6B5C',
-        fontWeight: '600',
-    },
-    codeContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        backgroundColor: '#F0F9F4',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderRadius: 8,
-        marginTop: 8,
-    },
-    codeText: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        letterSpacing: 2,
-        color: '#2D3E30',
-    },
-    copyButton: {
-        padding: 4,
-    },
-    connectionWarning: {
-        backgroundColor: '#FFE3E3',
-        padding: 8,
-        borderRadius: 6,
-        marginTop: 10,
-        alignItems: 'center',
-    },
-    warningText: {
-        color: '#FF6B6B',
-        fontSize: 12,
-        fontWeight: '600',
-    },
-    inputRow: {
-        flexDirection: 'row',
-        padding: 16,
-        alignItems: 'center',
-    },
-    input: {
-        flex: 1,
-        backgroundColor: '#FFF',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: '#E2F0E7',
-        fontSize: 16,
-        color: '#2D3E30',
-        marginRight: 10,
-    },
-    addButton: {
-        backgroundColor: '#98D98E',
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        justifyContent: 'center',
-        alignItems: 'center',
-        elevation: 2,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.2,
-        shadowRadius: 1.41,
-    },
-    addButtonDisabled: {
-        backgroundColor: '#C2D9C5',
-    },
-    listContent: {
-        padding: 16,
-        paddingBottom: 80,
-    },
-    emptyContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 60,
-    },
-    emptyText: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#8E9E91',
-        marginTop: 16,
-    },
-    emptySubtext: {
-        fontSize: 14,
-        color: '#A2B0A5',
-        marginTop: 8,
-    },
-    resetButton: {
-        flexDirection: 'row',
-        backgroundColor: '#FF6B6B',
-        padding: 16,
-        borderRadius: 8,
-        justifyContent: 'center',
-        alignItems: 'center',
-        margin: 16,
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        elevation: 4,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 3.84,
-    },
-    resetText: {
-        color: '#FFF',
-        fontWeight: 'bold',
-        fontSize: 16,
-        marginLeft: 8,
-    },
-    itemRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#FFF',
-        padding: 16,
-        borderRadius: 8,
-        marginBottom: 10,
-        elevation: 1,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.18,
-        shadowRadius: 1.0,
-    },
-    itemCompleted: {
-        backgroundColor: '#F5FDF8',
-        borderColor: '#E2F0E7',
-        borderWidth: 1,
-    },
-    checkboxContainer: {
-        paddingRight: 12,
-    },
-    itemText: {
-        flex: 1,
-        fontSize: 16,
-        color: '#2D3E30',
-    },
-    itemTextCompleted: {
-        textDecorationLine: 'line-through',
-        color: '#8E9E91',
-    },
-    deleteButton: {
-        paddingLeft: 12,
-    },
+    container: { flex: 1, backgroundColor: '#F0F9F4' },
+    center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F0F9F4', padding: 20 },
+    loadingText: { marginTop: 10, fontSize: 16, color: '#5A6B5C' },
+    errorText: { fontSize: 16, color: '#FF6B6B', textAlign: 'center', marginTop: 10, marginBottom: 20 },
+    retryButton: { backgroundColor: '#98D98E', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 },
+    retryText: { color: '#FFF', fontWeight: 'bold', fontSize: 16 },
+    header: { padding: 16, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2F0E7', alignItems: 'center' },
+    headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#2D3E30' },
+    connectionWarning: { backgroundColor: '#FFE3E3', padding: 6, borderRadius: 6, marginTop: 8, alignItems: 'center', width: '100%' },
+    warningText: { color: '#FF6B6B', fontSize: 12, fontWeight: '600' },
+    inputRow: { flexDirection: 'row', padding: 16, alignItems: 'center' },
+    input: { flex: 1, backgroundColor: '#FFF', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8, borderWidth: 1, borderColor: '#E2F0E7', fontSize: 16, color: '#2D3E30', marginRight: 10 },
+    addButton: { backgroundColor: '#98D98E', width: 48, height: 48, borderRadius: 24, justifyContent: 'center', alignItems: 'center' },
+    addButtonDisabled: { backgroundColor: '#C2D9C5' },
+    listContent: { padding: 16, paddingBottom: 80 },
+    emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
+    emptyText: { fontSize: 18, fontWeight: 'bold', color: '#8E9E91', marginTop: 16 },
+    emptySubtext: { fontSize: 14, color: '#A2B0A5', marginTop: 8 },
+    resetButton: { flexDirection: 'row', backgroundColor: '#FF6B6B', padding: 16, borderRadius: 8, justifyContent: 'center', alignItems: 'center', margin: 16, position: 'absolute', bottom: 0, left: 0, right: 0 },
+    resetText: { color: '#FFF', fontWeight: 'bold', fontSize: 16, marginLeft: 8 },
+    itemRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', padding: 16, borderRadius: 8, marginBottom: 10, elevation: 1 },
+    itemCompleted: { backgroundColor: '#F5FDF8', borderColor: '#E2F0E7', borderWidth: 1 },
+    checkboxContainer: { paddingRight: 12 },
+    itemText: { flex: 1, fontSize: 16, color: '#2D3E30' },
+    itemTextCompleted: { textDecorationLine: 'line-through', color: '#8E9E91' },
+    deleteButton: { paddingLeft: 12 },
 });

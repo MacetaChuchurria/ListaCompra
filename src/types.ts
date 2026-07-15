@@ -1,8 +1,5 @@
-// types.ts
-
 export interface ShoppingItem {
     id: string;
-    group_code: string;
     name: string;
     is_completed: boolean;
     created_at: string;
@@ -19,13 +16,8 @@ export interface UseShoppingListReturn {
     toggleItem: (id: string, currentStatus: boolean) => Promise<void>;
     deleteItem: (id: string) => Promise<void>;
     resetList: () => Promise<void>;
-    refetch: () => Promise<void>; // Para solucionar el reintento sin window.location.reload
+    refetch: () => Promise<void>;
 }
-
-export type RootStackParamList = {
-    Home: undefined;
-    List: { groupCode: string };
-};
 
 export interface ValidationResult {
     isValid: boolean;
