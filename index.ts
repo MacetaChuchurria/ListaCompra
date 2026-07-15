@@ -1,8 +1,30 @@
-import { registerRootComponent } from 'expo';
+export interface ShoppingItem {
+    id: string;
+    name: string;
+    is_completed: boolean;
+    created_at: string;
+    group_code: string;
+}
 
-import App from './App';
+export type ConnectionStatus = 'connected' | 'disconnected' | 'connecting';
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+export interface UseShoppingListReturn {
+    items: ShoppingItem[];
+    loading: boolean;
+    error: string | null;
+    connectionStatus: ConnectionStatus;
+    addItem: (name: string) => Promise<void>;
+    toggleItem: (id: string, currentStatus: boolean) => Promise<void>;
+    deleteItem: (id: string) => Promise<void>;
+    resetList: () => Promise<void>;
+}
+
+export interface ValidationResult {
+    isValid: boolean;
+    errorMessage?: string;
+}
+
+export type RootStackParamList = {
+    Welcome: undefined;
+    List: { groupCode: string };
+};
