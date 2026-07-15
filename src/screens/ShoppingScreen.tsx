@@ -9,9 +9,9 @@ import {
     StyleSheet,
     ActivityIndicator,
     StatusBar,
-    SafeAreaView,
     ListRenderItem
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ShoppingItem } from '../types';
 import { useShoppingList } from '../hooks/useShoppingList';
 import { Ionicons } from '@expo/vector-icons';
@@ -48,12 +48,12 @@ export const ShoppingScreen: React.FC = () => {
 
     const handleReset = useCallback((): void => {
         Alert.alert(
-            'Confirmar Reset',
+            'Confirmar Limpieza',
             '¿Estás seguro de que quieres borrar todos los artículos de la lista?',
             [
                 { text: 'Cancelar', style: 'cancel' },
                 {
-                    text: 'Sí, limpiar lista',
+                    text: 'Borrar todo',
                     style: 'destructive',
                     onPress: async () => {
                         try {
@@ -76,15 +76,16 @@ export const ShoppingScreen: React.FC = () => {
     });
 
     const renderItem: ListRenderItem<ShoppingItem> = useCallback(({ item }) => (
-        <View style={[styles.itemRow, item.is_completed && styles.itemCompleted]}>
+        <View style={[styles.itemCard, item.is_completed && styles.itemCardCompleted]}>
             <TouchableOpacity
                 onPress={() => toggleItem(item.id, item.is_completed)}
                 style={styles.checkboxContainer}
+                activeOpacity={0.7}
             >
                 <Ionicons
                     name={item.is_completed ? "checkbox" : "square-outline"}
-                    size={28}
-                    color={item.is_completed ? "#98D98E" : "#5A6B5C"}
+                    size={24}
+                    color={item.is_completed ? "#10B981" : "#9CA3AF"}
                 />
             </TouchableOpacity>
 
@@ -95,39 +96,44 @@ export const ShoppingScreen: React.FC = () => {
             <TouchableOpacity
                 onPress={() => deleteItem(item.id)}
                 style={styles.deleteButton}
+                activeOpacity={0.7}
             >
-                <Ionicons name="trash-outline" size={24} color="#FF6B6B" />
+                <Ionicons name="trash-outline" size={20} color="#EF4444" />
             </TouchableOpacity>
         </View>
     ), [toggleItem, deleteItem]);
 
     if (loading) {
         return (
-            <View style={styles.center}>
-                <ActivityIndicator size="large" color="#98D98E" />
+            <SafeAreaView style={styles.center}>
+                <ActivityIndicator size="large" color="#10B981" />
                 <Text style={styles.loadingText}>Cargando lista...</Text>
-            </View>
+            </SafeAreaView>
         );
     }
 
     if (error) {
         return (
-            <View style={styles.center}>
-                <Ionicons name="alert-circle-outline" size={48} color="#FF6B6B" />
+            <SafeAreaView style={styles.center}>
+                <Ionicons name="alert-circle-outline" size={48} color="#EF4444" />
                 <Text style={styles.errorText}>Error: {error}</Text>
                 <TouchableOpacity style={styles.retryButton} onPress={refetch}>
                     <Text style={styles.retryText}>Reintentar</Text>
                 </TouchableOpacity>
-            </View>
+            </SafeAreaView>
         );
     }
 
     return (
-        <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#98D98E" />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+            <StatusBar barStyle="dark-content" backgroundColor="#F9FAFB" />
 
+            {/* Encabezado moderno adaptado a muescas y cámaras flotantes */}
             <View style={styles.header}>
-                <Text style={styles.headerTitle}>Lista de la Compra Compartida</Text>
+                <View style={styles.titleContainer}>
+                    <Ionicons name="basket-outline" size={26} color="#10B981" />
+                    <Text style={styles.headerTitle}>Lista de la Compra</Text>
+                </View>
                 {connectionStatus === 'disconnected' && (
                     <View style={styles.connectionWarning}>
                         <Text style={styles.warningText}>Sin conexión en tiempo real</Text>
@@ -135,81 +141,256 @@ export const ShoppingScreen: React.FC = () => {
                 )}
             </View>
 
-            <View style={styles.inputRow}>
+            {/* Input flotante moderno */}
+            <View style={styles.inputContainer}>
                 <TextInput
                     style={styles.input}
-                    placeholder="Añadir artículo (ej: Leche)"
+                    placeholder="¿Qué falta comprar? (ej: Leche)"
+                    placeholderTextColor="#9CA3AF"
                     value={newItem}
                     onChangeText={setNewItem}
                     maxLength={100}
                     editable={!isAdding}
+                    onSubmitEditing={handleAdd}
+                    returnKeyType="done"
                 />
                 <TouchableOpacity
-                    style={[styles.addButton, isAdding && styles.addButtonDisabled]}
+                    style={[styles.addButton, (!newItem.trim() || isAdding) && styles.addButtonDisabled]}
                     onPress={handleAdd}
                     disabled={isAdding || !newItem.trim()}
+                    activeOpacity={0.8}
                 >
                     {isAdding ? (
-                        <ActivityIndicator size="small" color="#fff" />
+                        <ActivityIndicator size="small" color="#FFF" />
                     ) : (
-                        <Ionicons name="add" size={28} color="#fff" />
+                        <Ionicons name="add" size={24} color="#FFF" />
                     )}
                 </TouchableOpacity>
             </View>
 
+            {/* Lista de artículos */}
             <FlatList
                 data={sortedItems}
                 keyExtractor={(item: ShoppingItem) => item.id}
                 renderItem={renderItem}
                 contentContainerStyle={styles.listContent}
+                showsVerticalScrollIndicator={false}
                 ListEmptyComponent={
                     <View style={styles.emptyContainer}>
-                        <Ionicons name="cart-outline" size={64} color="#ccc" />
+                        <Ionicons name="cart-outline" size={72} color="#D1D5DB" />
                         <Text style={styles.emptyText}>La lista está vacía</Text>
-                        <Text style={styles.emptySubtext}>Añade tu primer artículo arriba</Text>
+                        <Text style={styles.emptySubtext}>Añade algo usando el campo de arriba</Text>
                     </View>
                 }
             />
 
+            {/* Botón flotante inferior para limpiar */}
             {items.length > 0 && (
-                <TouchableOpacity
-                    style={styles.resetButton}
-                    onPress={handleReset}
-                    activeOpacity={0.8}
-                >
-                    <Ionicons name="trash-outline" size={20} color="#fff" />
-                    <Text style={styles.resetText}>Resetear Lista</Text>
-                </TouchableOpacity>
+                <View style={styles.footer}>
+                    <TouchableOpacity
+                        style={styles.resetButton}
+                        onPress={handleReset}
+                        activeOpacity={0.8}
+                    >
+                        <Ionicons name="trash-bin-outline" size={18} color="#EF4444" />
+                        <Text style={styles.resetText}>Vaciar lista completa</Text>
+                    </TouchableOpacity>
+                </View>
             )}
         </SafeAreaView>
     );
 };
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#F0F9F4' },
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F0F9F4', padding: 20 },
-    loadingText: { marginTop: 10, fontSize: 16, color: '#5A6B5C' },
-    errorText: { fontSize: 16, color: '#FF6B6B', textAlign: 'center', marginTop: 10, marginBottom: 20 },
-    retryButton: { backgroundColor: '#98D98E', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 },
-    retryText: { color: '#FFF', fontWeight: 'bold', fontSize: 16 },
-    header: { padding: 16, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2F0E7', alignItems: 'center' },
-    headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#2D3E30' },
-    connectionWarning: { backgroundColor: '#FFE3E3', padding: 6, borderRadius: 6, marginTop: 8, alignItems: 'center', width: '100%' },
-    warningText: { color: '#FF6B6B', fontSize: 12, fontWeight: '600' },
-    inputRow: { flexDirection: 'row', padding: 16, alignItems: 'center' },
-    input: { flex: 1, backgroundColor: '#FFF', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8, borderWidth: 1, borderColor: '#E2F0E7', fontSize: 16, color: '#2D3E30', marginRight: 10 },
-    addButton: { backgroundColor: '#98D98E', width: 48, height: 48, borderRadius: 24, justifyContent: 'center', alignItems: 'center' },
-    addButtonDisabled: { backgroundColor: '#C2D9C5' },
-    listContent: { padding: 16, paddingBottom: 80 },
-    emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
-    emptyText: { fontSize: 18, fontWeight: 'bold', color: '#8E9E91', marginTop: 16 },
-    emptySubtext: { fontSize: 14, color: '#A2B0A5', marginTop: 8 },
-    resetButton: { flexDirection: 'row', backgroundColor: '#FF6B6B', padding: 16, borderRadius: 8, justifyContent: 'center', alignItems: 'center', margin: 16, position: 'absolute', bottom: 0, left: 0, right: 0 },
-    resetText: { color: '#FFF', fontWeight: 'bold', fontSize: 16, marginLeft: 8 },
-    itemRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', padding: 16, borderRadius: 8, marginBottom: 10, elevation: 1 },
-    itemCompleted: { backgroundColor: '#F5FDF8', borderColor: '#E2F0E7', borderWidth: 1 },
-    checkboxContainer: { paddingRight: 12 },
-    itemText: { flex: 1, fontSize: 16, color: '#2D3E30' },
-    itemTextCompleted: { textDecorationLine: 'line-through', color: '#8E9E91' },
-    deleteButton: { paddingLeft: 12 },
+    container: {
+        flex: 1,
+        backgroundColor: '#F9FAFB'
+    },
+    center: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#F9FAFB',
+        padding: 20
+    },
+    loadingText: {
+        marginTop: 12,
+        fontSize: 15,
+        color: '#4B5563',
+        fontWeight: '500'
+    },
+    errorText: {
+        fontSize: 15,
+        color: '#EF4444',
+        textAlign: 'center',
+        marginTop: 12,
+        marginBottom: 20
+    },
+    retryButton: {
+        backgroundColor: '#10B981',
+        paddingVertical: 12,
+        paddingHorizontal: 24,
+        borderRadius: 12
+    },
+    retryText: {
+        color: '#FFF',
+        fontWeight: '600',
+        fontSize: 15
+    },
+    header: {
+        paddingHorizontal: 20,
+        paddingTop: 16,
+        paddingBottom: 12,
+        backgroundColor: '#F9FAFB'
+    },
+    titleContainer: {
+        flexDirection: 'row',
+        alignItems: 'center'
+    },
+    headerTitle: {
+        fontSize: 22,
+        fontWeight: '700',
+        color: '#111827',
+        marginLeft: 10
+    },
+    connectionWarning: {
+        backgroundColor: '#FEE2E2',
+        paddingVertical: 6,
+        paddingHorizontal: 12,
+        borderRadius: 8,
+        marginTop: 8,
+        alignSelf: 'flex-start'
+    },
+    warningText: {
+        color: '#DC2626',
+        fontSize: 12,
+        fontWeight: '600'
+    },
+    inputContainer: {
+        flexDirection: 'row',
+        paddingHorizontal: 20,
+        paddingVertical: 12,
+        alignItems: 'center'
+    },
+    input: {
+        flex: 1,
+        backgroundColor: '#FFFFFF',
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        fontSize: 15,
+        color: '#1F2937',
+        marginRight: 10,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 2,
+        elevation: 1
+    },
+    addButton: {
+        backgroundColor: '#10B981',
+        width: 50,
+        height: 50,
+        borderRadius: 14,
+        justifyContent: 'center',
+        alignItems: 'center',
+        shadowColor: '#10B981',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+        elevation: 3
+    },
+    addButtonDisabled: {
+        backgroundColor: '#9CA3AF',
+        shadowOpacity: 0
+    },
+    listContent: {
+        paddingHorizontal: 20,
+        paddingTop: 8,
+        paddingBottom: 100
+    },
+    emptyContainer: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 80
+    },
+    emptyText: {
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#374151',
+        marginTop: 16
+    },
+    emptySubtext: {
+        fontSize: 14,
+        color: '#9CA3AF',
+        marginTop: 6
+    },
+    footer: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        padding: 20,
+        backgroundColor: 'transparent'
+    },
+    resetButton: {
+        flexDirection: 'row',
+        backgroundColor: '#FEF2F2',
+        borderWidth: 1,
+        borderColor: '#FCA5A5',
+        padding: 16,
+        borderRadius: 14,
+        justifyContent: 'center',
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 3,
+        elevation: 2
+    },
+    resetText: {
+        color: '#EF4444',
+        fontWeight: '600',
+        fontSize: 15,
+        marginLeft: 8
+    },
+    itemCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        padding: 16,
+        borderRadius: 14,
+        marginBottom: 10,
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.03,
+        shadowRadius: 2,
+        elevation: 1
+    },
+    itemCardCompleted: {
+        backgroundColor: '#F3F4F6',
+        borderColor: '#E5E7EB',
+        opacity: 0.8
+    },
+    checkboxContainer: {
+        marginRight: 12
+    },
+    itemText: {
+        flex: 1,
+        fontSize: 16,
+        color: '#1F2937',
+        fontWeight: '500'
+    },
+    itemTextCompleted: {
+        textDecorationLine: 'line-through',
+        color: '#9CA3AF'
+    },
+    deleteButton: {
+        padding: 6,
+        marginLeft: 8
+    }
 });
